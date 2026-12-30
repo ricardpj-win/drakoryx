@@ -1,0 +1,29 @@
+// Música propia: el jugador elige archivos de su equipo. Se guardan solo en su navegador; no se suben a ningún sitio.
+export const SLOTS=['Portada','1. Ruinas sobre el Mar','2. Desierto Rojo','3. Valle Tempestuoso','4. Túneles Subterráneos','5. Mar de Tormentas','6. Bosque Petrificado','7. Selva de Esporas','8. Cumbres Heladas','9. Boca del Volcán','10. Torre Antigua','Jefes','Historia inicial','Victoria','Derrota','Jefe intermedio','Jefe final','Naves imperiales','Dragones rivales','Elegir mundo','Modelos 3D','11. Valle de los Titanes','12. Ciudad Imperial','13. Pantano de Niebla','14. Cementerio de Naves','15. Arrecife de Cristal','16. Glaciar Hueco','17. Islas Flotantes','18. Forja Negra','19. Nido de Dragones','20. Corazón del Mundo','11. Reyes del Cretácico'];
+// música orquestal incluida: Tanner Helland, CC BY 4.0 (normalizada y recomprimida)
+const X=(n,f,a='Tanner Helland')=>[n+' · '+a,'m/'+f+'.ogg'],KM='Kevin MacLeod',OR='orquesta y coro de Drakoryx';export const EXTRA=new Map([X('Dark Knight','dark-knight'),X('Assault on Mist Castle','mist-castle'),X("Cyaron's Gate",'cyarons-gate'),X('Crossroads','crossroads'),X('Find You, marcha','find-you'),X('From Here','from-here'),X('March of the Zargansk','zargansk'),X('Call to Adventure','call-to-adventure',KM),X('Hero Down','hero-down',KM),X('Danse Macabre','danse-macabre',KM),X('Fire Prelude','fire-prelude',KM),X('String Impromptu Number 1','string-impromptu',KM),X('Obertura Egmont','egmont','Beethoven'),X('Black Vortex','black-vortex',KM),X('Aggressor','aggressor',KM),X('Total War','total-war','AudioAtlant'),X('Defiance','defiance'),X('Destiny','destiny'),X('Retribution','retribution'),X('King of the Desert','king-desert'),X('The Forest Awakes','forest-awakes'),X('Daybreak','daybreak'),X('Drakoryx, gran obertura','o-obertura',OR),X('Valle de los Titanes','o-titanes',OR),X('El Tirano Rey','o-tirano',OR),X('Mil Alas','o-alas',OR),X('Marcha de la Flota Negra','o-flota',OR),X('Corazón del Mundo','o-corazon',OR)]);
+const K=[...EXTRA.keys()],DEF={0:K[22],31:K[24],1:K[8],2:K[9],3:K[6],4:K[10],5:K[11],6:K[3],7:K[12],8:K[5],9:K[1],10:K[0],11:K[13],12:K[5],13:K[4],15:K[15],16:K[14],17:K[26],18:K[13],19:K[2],20:K[11],21:K[23],22:K[6],23:K[2],24:K[19],25:K[21],26:K[5],27:K[25],28:K[18],29:K[16],30:K[27]};
+export const file=async n=>lib.get(n)||(EXTRA.has(n)?(await fetch(EXTRA.get(n))).blob():null);
+export const ORDER=[0,12,19,1,2,3,4,5,6,7,8,9,10,21,22,23,24,25,26,27,28,29,30,15,17,18,11,31,16,13,14,20];
+// palabras del nombre del archivo → momentos del juego, por preferencia
+const RULES=[[/sound effect|efectos/,[20]],[/synth.*main title|main title.*synth/,[8,0]],[/flight.*synth|vuelo.*sint/,[5]],[/staff roll.*synth|credits.*synth/,[19,7]],[/main title|title theme|portada|titulo/,[0]],[/opening|intro|historia/,[12]],[/flight|vuelo|ruin/,[1,5]],[/worm|gusano|desert|desierto/,[2]],[/empire|imperio|canyon|valley|valle/,[3]],[/spirit|tunnel|tunel|cave/,[4]],[/raid|forest|bosque/,[6]],[/parting|jungle|selva/,[7]],[/ice|snow|hielo|cumbre/,[8]],[/flames|fire|volcan|imperial district/,[9]],[/tower|torre/,[10]],[/game over|derrota/,[14]],[/final|last boss/,[16]],[/flagship|battleship|acorazado/,[17]],[/creature|dragon/,[18]],[/sudden|mid ?boss|intermedio/,[15]],[/confrontation|boss|jefe/,[11]],[/staff|ending|credits|victor/,[13]],[/storm|sea|mar\b|tormenta/,[5]]];
+const norm=n=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]+/g,' ').trim();
+export const title=n=>n.replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' ').replace(/\s+/g,' ').replace(/^[0-9a-f]{8}-/,'').trim();
+export const lib=new Map();let db=null,keep=true;
+const rq=r=>new Promise((a,b)=>{r.onsuccess=()=>a(r.result);r.onerror=()=>b(r.error)});
+export const kept=()=>keep;
+export async function init(){try{const o=indexedDB.open('drakoryx-musica',1);o.onupgradeneeded=()=>o.result.createObjectStore('f',{keyPath:'n'});db=await rq(o);for(const f of await rq(db.transaction('f').objectStore('f').getAll()))lib.set(f.n,f.b)}catch{db=null;keep=false}return lib.size}
+export async function add(files){let n=0,skip=0;for(const f of files){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(f.name)){skip++;continue}
+    const t=title(f.name);if(lib.has(t)||[...lib.values()].some(b=>b.size===f.size)){skip++;continue}
+    const b=new Blob([await f.arrayBuffer()],{type:f.type||'audio/mpeg'});lib.set(t,b);n++;if(db)try{await rq(db.transaction('f','readwrite').objectStore('f').put({n:t,b}))}catch{keep=false}}
+  try{navigator.storage?.persist?.()}catch{}return{n,skip}}
+export async function clear(){lib.clear();if(db)try{await rq(db.transaction('f','readwrite').objectStore('f').clear())}catch{}}
+/** reparto automático: primero por nombre; los mundos vacíos se llenan con lo que sobre */
+export function auto(){const m={},used=new Set(),names=[...lib.keys()].sort((a,b)=>a.localeCompare(b,'es',{numeric:true})),fx=new Set();
+  for(const n of names){const k=norm(n),r=RULES.find(([x])=>x.test(k));if(!r)continue;if(!r[1].length){fx.add(n);continue}const s=r[1].find(i=>!m[i]);if(s!==undefined){m[s]=n;used.add(n)}}
+  const rest=names.filter(n=>!used.has(n)&&!fx.has(n));for(const s of[0,1,2,3,4,5,6,7,8,9,10,11])if(!m[s]&&rest.length)m[s]=rest.shift();
+  const w=[1,2,3,4,5,6,7,8,9,10].map(i=>m[i]).filter(Boolean);if(w.length)for(let i=1;i<=10;i++)m[i]??=w[i%w.length];if(w.length)for(let i=21;i<=30;i++)m[i]??=m[i-20];
+  return m}
+const ALT={12:[0],13:[],14:[],15:[11],16:[11],17:[11],18:[11],31:[11],19:[0],20:[0]};
+/** canción para un momento: elección manual → automática → momento parecido; null = música original */
+export function pick(s,man={}){const a=auto();const one=i=>man[i]==='-'?'-':man[i]&&(lib.has(man[i])||EXTRA.has(man[i]))?man[i]:a[i];let r=one(s);for(const i of ALT[s]||[])r??=one(i);r??=DEF[s];for(const i of ALT[s]||[])r??=DEF[i];return r&&r!=='-'?r:null}
